@@ -4,10 +4,11 @@ from typing import *
 
 
 PART1 = True
+DEBUG = True
 
-
-def log(*args, **kwargs):
-    return print(*args, file=sys.stderr, **kwargs)
+def log(*args, **kwargs) -> None:
+    if DEBUG:
+        print(*args, file=sys.stderr, **kwargs)
 
 
 # FIXME: uncomment this if specific parsing is required
