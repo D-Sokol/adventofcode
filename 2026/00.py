@@ -6,6 +6,7 @@ from typing import *
 PART1 = True
 DEBUG = True
 
+
 def log(*args, **kwargs) -> None:
     if DEBUG:
         print(*args, file=sys.stderr, **kwargs)
