@@ -279,7 +279,6 @@ def find_hamiltonian_cycle(graph: Graph) -> list[tuple[Position, Edge]]:
 
     path: list[tuple[Position, Edge]] = []
     visited = {first_node}
-    log("Nodes", list(graph))
 
     def util(node) -> list[tuple[Position, Edge]] | None:
         if len(path) + 1 == len(graph):
@@ -291,6 +290,10 @@ def find_hamiltonian_cycle(graph: Graph) -> list[tuple[Position, Edge]]:
             return None
 
         visited.add(node)
+        if not check_connected(graph, visited):
+            visited.remove(node)
+            return None
+
         for edge in graph[node]:
             if edge.second in visited:
                 continue
@@ -311,6 +314,20 @@ def find_hamiltonian_cycle(graph: Graph) -> list[tuple[Position, Edge]]:
     return result
 
 
+def check_connected(graph: Graph, forbidden: set[Position]) -> bool:
+    start_node = next(node for node in graph if node not in forbidden)
+    nodes = [start_node]
+    seen = {start_node}
+    for node in nodes:
+        for edge in graph[node]:
+            if edge.second in forbidden or edge.second in seen:
+                continue
+            nodes.append(edge.second)
+            seen.add(edge.second)
+    assert len(seen) + len(forbidden) <= len(graph)
+    return len(seen) + len(forbidden) == len(graph)
+
+
 def collect_cycle_directions(cycle: list[tuple[Position, Edge]]) -> dict[Position, MultiDirection]:
     result = {point: MultiDirection(0) for point, _ in cycle}
     for _, edge in cycle:
@@ -321,5 +338,6 @@ def collect_cycle_directions(cycle: list[tuple[Position, Edge]]) -> dict[Positio
 
 
 if __name__ == '__main__':
+    sys.setrecursionlimit(2000)
     output = main(sys.stdin)
     print(output)
