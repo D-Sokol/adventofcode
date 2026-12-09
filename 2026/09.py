@@ -13,7 +13,7 @@ def log(*args, **kwargs) -> None:
         print(*args, file=sys.stderr, **kwargs)
 
 
-Cell = Literal["#", ".", "|", "-", "F", "7", "L", "G"]
+Cell = Literal["#", ".", "|", "-", "F", "7", "L", "J"]
 Item = list[Cell]
 Grid = list[list[Cell]]
 
@@ -65,7 +65,7 @@ CONNECTION_MAP: dict[Cell, set[Direction]] = {
     "J": {Direction.DOWN, Direction.RIGHT},
 }
 INVERSED_CONNECTION_MAP: dict[Cell, set[Direction]] = {
-    k: {d.reverse() for d in v}
+    cast(Cell, k): {d.reverse() for d in v}
     for k, v in CONNECTION_MAP.items()
 }
 
