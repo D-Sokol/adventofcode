@@ -202,6 +202,11 @@ class Edge:
     first: Position
     second: Position
     direction: Direction
+    """First move from `first` on this chain is `direction`"""
+    inverse_direction: Direction
+    """First move from `second` on this chain is `inverse_direction`"""
+    required: bool = False
+    """Whether the connection is not a single move to an adjacent cell"""
 
 
 Graph = dict[Position, list[Edge]]
@@ -224,16 +229,21 @@ def convert_to_graph(grid: Grid) -> Graph:
                 if direction not in CONNECTION_MAP[grid[i2][j2]]:
                     continue
                 if grid[i2][j2] != ".":
-                    i2, j2 = trace_chain(grid, i2, j2, direction)
+                    (i2, j2), last_chain_direction = trace_chain(grid, i2, j2, direction)
+                    inverse_direction = last_chain_direction.reverse()
+                    required = True
+                else:
+                    inverse_direction = direction.reverse()
+                    required = False
 
-                edges.append(Edge((i, j), (i2, j2), direction))
+                edges.append(Edge((i, j), (i2, j2), direction, inverse_direction, required=required))
 
     return result
 
 
-def trace_chain(grid: Grid, i: int, j: int, from_direction: Direction) -> Position:
+def trace_chain(grid: Grid, i: int, j: int, next_direction: Direction) -> tuple[Position, Direction]:
     size_i, size_j = len(grid), len(grid[0])
-    forbidden_direction = from_direction.reverse()
+    forbidden_direction = next_direction.reverse()
     while grid[i][j] != ".":
         next_direction, = (
             d
@@ -244,23 +254,26 @@ def trace_chain(grid: Grid, i: int, j: int, from_direction: Direction) -> Positi
             )
         )
         forbidden_direction = next_direction.reverse()
-        i, j = neighbour_position(i, j, next_direction, size_i, size_j)
+        # ConnectionStatus check for next_direction guarantees that `neighbour_position` does not return None here
+        i, j = cast(Position, neighbour_position(i, j, next_direction, size_i, size_j))
 
-    return i, j
+    return (i, j), next_direction
 
 
 def find_hamiltonian_cycle(graph: Graph) -> list[tuple[Position, Edge]]:
     assert graph
     first_node, _ = next(iter(graph.items()))
+    nodes_with_required: set[Position] = {node for node, edges in graph.items() if any(e.required for e in edges)}
 
-    path = []
+    path: list[tuple[Position, Edge]] = []
     visited = {first_node}
     log("Nodes", list(graph))
 
     def util(node) -> list[tuple[Position, Edge]] | None:
         if len(path) + 1 == len(graph):
+            must_be_required = first_node in nodes_with_required and not path[0][1].required
             for edge in graph[node]:
-                if edge.second == first_node:
+                if edge.second == first_node and (edge.required or not must_be_required):
                     path.append((node, edge))
                     return path
             return None
@@ -268,6 +281,9 @@ def find_hamiltonian_cycle(graph: Graph) -> list[tuple[Position, Edge]]:
         visited.add(node)
         for edge in graph[node]:
             if edge.second in visited:
+                continue
+            # Note: this check always skips `first_node`, so it is checked separately in the end
+            if path and node in nodes_with_required and not edge.required and not path[-1][1].required:
                 continue
             path.append((node, edge))
             result = util(edge.second)
@@ -288,7 +304,7 @@ def collect_cycle_directions(cycle: list[tuple[Position, Edge]]) -> dict[Positio
     for _, edge in cycle:
         assert _ == edge.first
         result[edge.first] |= edge.direction
-        result[edge.second] |= edge.direction.reverse()
+        result[edge.second] |= edge.inverse_direction
     return result
 
 
