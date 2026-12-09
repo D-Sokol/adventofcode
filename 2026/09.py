@@ -238,6 +238,18 @@ def convert_to_graph(grid: Grid) -> Graph:
 
                 edges.append(Edge((i, j), (i2, j2), direction, inverse_direction, required=required))
 
+    # Early clear subtours
+    log("nodes", len(result), "edges", sum(map(len, result.values())))
+    for node, edges in result.items():
+        required_edges = [e for e in edges if e.required]
+        if not required_edges:
+            continue
+        assert len(required_edges) == 1
+        edge, = required_edges
+        edges = [e for e in edges if e.second != edge.second or e is edge]
+        result[node] = edges
+    log("nodes", len(result), "edges", sum(map(len, result.values())))
+
     return result
 
 
