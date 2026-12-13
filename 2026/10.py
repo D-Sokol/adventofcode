@@ -92,6 +92,9 @@ class Item:
         history: dict[tuple[Position, ...], int] = {tuple(self.robots): 0}
         for robots, instruction_len, weights in queue:
             instruction_len += 1
+
+            # prev_len = len(queue)
+
             for direction in Direction:
                 next_robots = tuple(
                     pos
@@ -104,6 +107,15 @@ class Item:
                     continue
 
                 new_weights = get_weights(next_robots)
+
+                # REJECTS OPTIMAL SOLUTION
+                # if all(p2 <= p1 for p1, p2 in zip(weights, new_weights)):
+                #     # `direction` is the only one reasonable move, clear branches from other direction and not even check others
+                #     log("Force move", direction.name, "after", instruction_len-1, "for", robots)
+                #     del queue[prev_len:]
+                #     queue.append((next_robots, instruction_len, new_weights))
+                #     history[next_robots] = instruction_len
+                #     break
 
                 # REJECTS OPTIMAL SOLUTION
                 # if sum(new_weights) > sum(weights):
